@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: crochet_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-sahil_dev}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-crochet_pass_123}
+      POSTGRES_DB: ${DB_NAME:-crochet_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - crochet_network
+
+  # Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: crochet_app
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
+      NODE_ENV: production
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET}
+    depends_on:
+      - db
+    networks:
+      - crochet_network
+
+networks:
+  crochet_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
